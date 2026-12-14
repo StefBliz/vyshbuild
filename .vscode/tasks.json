@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "store",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "run",
+        "./store"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "group": "vyshbuild"
+      }
+    },
+    {
+      "label": "analyze",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "run",
+        "./analyze"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "group": "vyshbuild"
+      }
+    },
+    {
+      "label": "gateway",
+      "type": "process",
+      "command": "go",
+      "args": [
+        "run",
+        "./gateway"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "group": "vyshbuild"
+      }
+    },
+    {
+      "label": "ВышBuild",
+      "dependsOn": [
+        "store",
+        "analyze",
+        "gateway"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "info": {
+    "name": "ВышBuild",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignment",
+      "value": "hw3"
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Сдать main.go",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "type": "text",
+              "value": "Анна"
+            },
+            {
+              "key": "assignment",
+              "type": "text",
+              "value": "{{assignment}}"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/main.go"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"assignment\", \"hw-\" + pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"id\", pm.response.json().id);\npm.test(\"Проверка пройдена\",()=>pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Сдать библиотеку без main",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student",
+              "type": "text",
+              "value": "Анна"
+            },
+            {
+              "key": "assignment",
+              "type": "text",
+              "value": "{{assignment}}"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/without-main/library.go"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const report = pm.response.json();",
+              "pm.collectionVariables.set(\"failedId\", report.id);",
+              "pm.test(\"Отрицательный отчёт\", () => { pm.expect(report.success).to.eql(false); pm.expect(report.status).to.eql(\"failed\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Получить отчёт",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/reports/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"ID совпадает\",()=>pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"id\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Проверить обе сдачи",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/assignments/{{assignment}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const s = pm.response.json();",
+              "pm.test(\"Две попытки, одна успешная и одна неуспешная\", () => {",
+              "  pm.expect([s.total, s.passed, s.failed, s.pending]).to.eql([2, 1, 1, 0]);",
+              "  pm.expect(s.reports.map(r => r.id)).to.have.members([pm.collectionVariables.get(\"id\"), pm.collectionVariables.get(\"failedId\")]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Скачать исходник",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/files/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Код Go\",()=>pm.expect(pm.response.text()).to.include(\"package main\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Повторить проверку по ID",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/submissions/{{id}}/retry"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Новый или уже готовый отчёт\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+              "pm.test(\"Сохранён ID\", () => pm.expect(pm.response.json().id).to.eql(pm.variables.get(\"id\")));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
