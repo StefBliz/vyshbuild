@@ -1,0 +1,5 @@
+data/
+*.exe
+*.out
+.env
+/VyshBuild.zip
