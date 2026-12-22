@@ -1,0 +1,6 @@
+*
+!go.mod
+!gateway
+!store
+!internal
+!analyze
